@@ -8,6 +8,11 @@
 
 Finding internships means repeatedly searching job boards, reading descriptions, comparing requirements with a resume, and tracking opportunities. I built Internship Scout to automate that first stage of the application process and deliver a personalized shortlist directly to my inbox.
 
+## Live Demo
+
+[▶ Watch Internship Scout in Action](https://www.loom.com/share/35500e769e724364a28acf54957592d9)
+
+
 ## What it does
 
 - Retrieves recent US internship listings through the JSearch API on RapidAPI.
