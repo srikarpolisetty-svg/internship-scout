@@ -1,0 +1,1679 @@
+{
+  "name": "Internship Pipeline 01 - Discover & Evaluate",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "ed7f576c-4c0f-473c-9715-4ba9d7d659dd",
+      "name": "Daily 8 AM Discovery Run",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -192,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "category",
+              "value": "Software Engineering",
+              "type": "string"
+            },
+            {
+              "id": "p2",
+              "name": "pages_to_fetch",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "p3",
+              "name": "include_keywords",
+              "value": "software, engineer, developer, data, machine learning, ai, python, backend, frontend, full stack, analyst",
+              "type": "string"
+            },
+            {
+              "id": "p4",
+              "name": "exclude_keywords",
+              "value": "senior, staff, principal, manager, director, phd",
+              "type": "string"
+            },
+            {
+              "id": "p5",
+              "name": "max_jobs_per_run",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "p6",
+              "name": "min_apply_score",
+              "value": 75,
+              "type": "number"
+            },
+            {
+              "id": "p7",
+              "name": "min_review_score",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "p8",
+              "name": "preferred_locations",
+              "value": "Atlanta,GA",
+              "type": "string"
+            },
+            {
+              "id": "p9",
+              "name": "candidate_preferences",
+              "value": "Intern",
+              "type": "string"
+            },
+            {
+              "id": "p10",
+              "name": "candidate_resume",
+              "value": "PASTE YOUR RESUME TEXT HERE (remove contact details)",
+              "type": "string"
+            },
+            {
+              "id": "p11",
+              "name": "report_email",
+              "value": "you@example.com",
+              "type": "string"
+            },
+            {
+              "id": "p12",
+              "name": "report_top_n",
+              "value": 10,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6aac44f5-c39d-4322-ae36-50c688ac5859",
+      "name": "Search Preferences",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        80,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://jsearch.p.rapidapi.com/search-v2",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.category }} intern in {{ $json.preferred_locations }}"
+            },
+            {
+              "name": "country",
+              "value": "us"
+            },
+            {
+              "name": "date_posted",
+              "value": "week"
+            },
+            {
+              "name": "employment_types",
+              "value": "INTERN"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-RapidAPI-Host",
+              "value": "jsearch.p.rapidapi.com"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "87d12bb6-56a2-4317-b309-0c7788e3d0e0",
+      "name": "Fetch Internships (JSearch API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        368,
+        304
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "nl1",
+              "name": "jobs",
+              "value": "={{ Array.isArray($json.data) ? $json.data : (($json.data && $json.data.jobs) || []) }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5b1f0c2e-7d4a-4e8b-9a61-3c2d8e9f1a07",
+      "name": "Normalize JSearch Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1744,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "jobs",
+        "options": {}
+      },
+      "id": "8cb87bdc-70eb-4607-9bde-586cc49a7420",
+      "name": "Split Listings Into Items",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "job_id",
+              "value": "=jsearch-{{ $json.job_id }}",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "source",
+              "value": "=JSearch ({{ $json.job_publisher || \"unknown board\" }})",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "title",
+              "value": "={{ ($json.job_title || \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "company",
+              "value": "={{ $json.employer_name || \"Unknown company\" }}",
+              "type": "string"
+            },
+            {
+              "id": "s5",
+              "name": "location",
+              "value": "={{ ([$json.job_city, $json.job_state, $json.job_country].filter(Boolean).join(\", \") || \"Not specified\") + ($json.job_is_remote ? \" (Remote)\" : \"\") }}",
+              "type": "string"
+            },
+            {
+              "id": "s6",
+              "name": "categories",
+              "value": "={{ $json.job_employment_type || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "s7",
+              "name": "posted_at",
+              "value": "={{ $json.job_posted_at_datetime_utc }}",
+              "type": "string"
+            },
+            {
+              "id": "s8",
+              "name": "apply_url",
+              "value": "={{ $json.job_apply_link || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "s9",
+              "name": "description_html",
+              "value": "={{ $json.job_description || \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6b37c2bb-5baf-4130-98e5-79f18c7c247e",
+      "name": "Standardize Job Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        816,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Strips HTML from descriptions, builds a dedupe key, and applies\n// keyword include/exclude rules from \"Search Preferences\".\nconst prefs = $('Search Preferences').first().json;\nconst toList = (s) => String(s || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);\nconst include = toList(prefs.include_keywords);\nconst exclude = toList(prefs.exclude_keywords);\nconst entities = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '\"', '&#39;': \"'\", '&nbsp;': ' ' };\n\nconst cleanHtml = (html) => String(html || '')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&[a-z0-9#]+;/gi, (m) => entities[m.toLowerCase()] || ' ')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nconst out = [];\nfor (const item of $input.all()) {\n  const j = item.json;\n  const description = cleanHtml(j.description_html);\n  const titleLower = String(j.title || '').toLowerCase();\n  const haystack = (titleLower + ' ' + description.toLowerCase());\n  const matched = include.filter((k) => haystack.includes(k));\n  const blocked = exclude.filter((k) => titleLower.includes(k));\n  const dedupeKey = (String(j.company) + '|' + String(j.title))\n    .toLowerCase()\n    .replace(/[^a-z0-9|]+/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n\n  out.push({\n    json: {\n      job_id: j.job_id,\n      dedupe_key: dedupeKey,\n      source: j.source,\n      company: j.company,\n      title: j.title,\n      location: j.location,\n      categories: j.categories,\n      posted_at: j.posted_at,\n      apply_url: j.apply_url,\n      description: description.slice(0, 3500),\n      keyword_matches: matched.join(', '),\n      keyword_match_count: matched.length,\n      excluded_terms: blocked.join(', '),\n      is_relevant: matched.length > 0 && blocked.length === 0 && description.length >= 80,\n    },\n  });\n}\nreturn out;"
+      },
+      "id": "836ab9d3-35e0-4e04-8809-f9772e050516",
+      "name": "Clean Text & Keyword Relevance",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "dedupe_key",
+        "options": {}
+      },
+      "id": "56563ed5-f827-4797-8233-bb2046d5276e",
+      "name": "Remove Duplicate Listings",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{ $json.is_relevant }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4a517001-e08a-4fc8-8097-4c2b27aced75",
+      "name": "Keep Relevant Internships",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1488,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Opportunities"
+        },
+        "options": {}
+      },
+      "id": "ead93810-4bea-4a10-b3ca-d61cef4a1bb7",
+      "name": "Load Already-Tracked Jobs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1728,
+        464
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {},
+      "id": "8f9b9df5-295e-4727-9d31-8ac50549a38b",
+      "name": "Manual Test Run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Internship Scout \u2014 Discover & Evaluate\nScheduled internship discovery, resume-based Gemini scoring, Google Sheets tracking and ranked Gmail reports.\n\n**Setup:** Connect JSearch RapidAPI, Google Sheets, Gemini and Gmail. Create the Opportunities and Error Log tabs. Configure Search Preferences and select your spreadsheet in each Sheets node.",
+        "height": 360,
+        "width": 520,
+        "color": 4
+      },
+      "id": "2534e6d2-13aa-46d1-94e7-0ce0a7ff0f98",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        -352
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 5. Daily report\nRe-reads the tracker, keeps today's Ready to Apply / Needs Review rows, ranks them by score and emails the top N (report_top_n) with reasons and apply links.",
+        "height": 224,
+        "width": 880,
+        "color": 4
+      },
+      "id": "6a727010-11a4-48b5-a733-c722da40edf9",
+      "name": "Note - Report",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2592,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Configure\nTriggers: daily schedule + manual test run. **Search Preferences** holds every tunable value: category, keywords, score thresholds, max jobs per run, and your resume text.",
+        "height": 224,
+        "width": 160,
+        "color": 7
+      },
+      "id": "75f5e17d-11a2-46cb-8f5e-49b3c54c728d",
+      "name": "Note - Configure",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        48,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Discover & clean\nJSearch searches \"category intern in locations\" (US, posted this week, type INTERN), one request per run. Fields are standardized with expressions; a Code node strips HTML, builds a company|title dedupe key and applies keyword rules. Duplicates and irrelevant roles are removed.",
+        "height": 224,
+        "width": 1280,
+        "color": 5
+      },
+      "id": "310c763a-ea29-4327-8749-94979d7aac7a",
+      "name": "Note - Discover",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        336,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Skip already-tracked jobs\nReads the tracker sheet once and keeps only jobs whose dedupe key is not there yet (database-level duplicate detection). A Limit node caps AI usage per run; the loop sends one job at a time.",
+        "height": 384,
+        "width": 848,
+        "color": 6
+      },
+      "id": "ecd5353b-da07-447f-b9fd-3a28da7a125c",
+      "name": "Note - Queue",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 4. AI evaluation + tracking\nGemini returns strict JSON (score, eligibility, justification, matches, gaps) and is told never to invent qualifications. A Switch routes to Ready to Apply / Needs Review / Skipped, then the row is upserted by job_id. Retries are on; failures continue to the **Error Log** tab. A 4 s pause respects Gemini free-tier limits.",
+        "height": 608,
+        "width": 1328,
+        "color": 3
+      },
+      "id": "f42324df-a802-4459-8113-fadbd674ec3b",
+      "name": "Note - Evaluate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2624,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "fieldsToMatchString": "dedupe_key",
+        "joinMode": "keepNonMatches",
+        "outputDataFrom": "input1",
+        "options": {}
+      },
+      "id": "823dc61a-1251-4ece-8743-19f4c271cc4e",
+      "name": "Keep Only New Jobs",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1968,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "maxItems": "={{ $('Search Preferences').first().json.max_jobs_per_run }}"
+      },
+      "id": "d270595c-0aee-4da9-91da-e1bdf88c6451",
+      "name": "Cap Jobs Per Run",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        2176,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "z1",
+              "name": "run_finished_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "z2",
+              "name": "jobs_processed",
+              "value": "={{ $input.all().length }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f34eb4cf-e1c3-4cb4-b326-29d4be02e7d4",
+      "name": "Run Summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2640,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Opportunities"
+        },
+        "options": {}
+      },
+      "id": "84034ff7-d148-434a-b8d4-99e43da88a9f",
+      "name": "Read Tracker for Report",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2864,
+        -160
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ranks today's qualified internships and builds one HTML email.\nconst prefs = $('Search Preferences').first().json;\nconst topN = Number(prefs.report_top_n) || 10;\nconst today = $today.toFormat('yyyy-MM-dd');\nconst todaySerial = Math.floor($today.toMillis() / 86400000 + 25569);\nconst QUALIFIED = ['ready to apply', 'needs review'];\n\nconst toScore = (v) => {\n  const n = Number(String(v ?? '').replace(/[^0-9.]/g, ''));\n  return Number.isFinite(n) ? n : 0;\n};\nconst isToday = (v) => {\n  if (typeof v === 'number') return Math.floor(v) === todaySerial;\n  return String(v || '').trim().startsWith(today);\n};\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n\nconst rows = $input.all().map((i) => i.json).filter((r) => r && r.job_id);\nconst evaluatedToday = rows.filter((r) => isToday(r.evaluated_at));\nconst ranked = evaluatedToday\n  .filter((r) => QUALIFIED.includes(String(r.status || '').trim().toLowerCase()))\n  .map((r) => ({ ...r, score: toScore(r.relevance_score) }))\n  .sort((a, b) => b.score - a.score)\n  .slice(0, topN);\n\nconst cards = ranked.map((r, idx) => `\n<tr><td style=\"padding:12px 0;border-bottom:1px solid #eee\">\n  <div style=\"font-size:16px\"><b>${idx + 1}. ${esc(r.title)}</b> at <b>${esc(r.company)}</b></div>\n  <div style=\"color:#555\">${esc(r.location)} | Score <b>${r.score}</b>/100 | ${esc(r.eligibility)} | ${esc(r.status)}</div>\n  <div style=\"margin-top:6px\">${esc(r.justification)}</div>\n  <div style=\"margin-top:4px;color:#2e7d32\">Matches: ${esc(r.matched_qualifications) || '-'}</div>\n  <div style=\"color:#c62828\">Gaps: ${esc(r.gaps) || '-'}</div>\n  <div style=\"margin-top:6px\"><a href=\"${esc(r.apply_url)}\">Apply here</a></div>\n</td></tr>`).join('');\n\nconst intro = ranked.length\n  ? `Top ${ranked.length} of ${evaluatedToday.length} internships evaluated today, ranked by fit score.`\n  : `${evaluatedToday.length} internships were evaluated today, but none met your minimum review score.`;\n\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:680px\">\n<h2 style=\"margin-bottom:4px\">Daily Internship Report - ${today}</h2>\n<p style=\"color:#555\">${intro}</p>\n<table style=\"width:100%;border-collapse:collapse\">${cards}</table>\n<p style=\"color:#888;font-size:12px\">All results are saved in your Internship Tracker sheet.</p>\n</div>`;\n\nreturn [{ json: {\n  subject: `Internship report ${today}: ${ranked.length} top match${ranked.length === 1 ? '' : 'es'}`,\n  html,\n  qualified_count: ranked.length,\n  evaluated_today: evaluatedToday.length,\n} }];"
+      },
+      "id": "cbef32ee-f0ea-4c61-9772-82c62f7660a8",
+      "name": "Rank & Build Daily Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3104,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Search Preferences').first().json.report_email }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Internship Scout"
+        }
+      },
+      "id": "1971fd80-6cc9-4266-95b1-a146620d9972",
+      "name": "Email Daily Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3344,
+        -160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Evaluate this internship for the candidate.\n\n## Candidate resume\n{{ $('Search Preferences').first().json.candidate_resume }}\n\n## Candidate preferences\nPreferred locations: {{ $('Search Preferences').first().json.preferred_locations }}\nOther preferences: {{ $('Search Preferences').first().json.candidate_preferences }}\n\n## Internship\nCompany: {{ $json.company }}\nTitle: {{ $json.title }}\nLocation: {{ $json.location }}\nCategories: {{ $json.categories }}\nKeyword matches: {{ $json.keyword_matches }}\nDescription:\n{{ $json.description }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a strict, honest internship screening assistant.\nRules:\n- Use ONLY facts stated in the candidate resume and preferences. Never invent or assume skills, degrees, dates or work authorization.\n- relevance_score (0-100): 85+ strong match on core requirements and preferences; 60-84 good match with minor gaps; 40-59 partial; below 40 poor fit.\n- eligibility: \"not_eligible\" if a hard requirement (degree level, graduation window, location, work authorization) clearly conflicts with the resume; \"partially_eligible\" if unclear; otherwise \"eligible\".\n- matched_qualifications: short phrases that appear in BOTH the job and the resume.\n- gaps: requirements in the job that the resume does not show.\n- justification: 2-3 sentences that cite specific evidence."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "1c861c37-e117-4a3d-a606-8a9779954aff",
+      "name": "AI Evaluate Fit (Gemini)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2656,
+        304
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "options": {
+          "maxOutputTokens": 4096,
+          "temperature": 0.2
+        }
+      },
+      "id": "04539d1c-440b-40c4-a992-64548c53b116",
+      "name": "Gemini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2640,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"relevance_score\": { \"type\": \"integer\", \"minimum\": 0, \"maximum\": 100, \"description\": \"Overall fit 0-100\" },\n    \"eligibility\": { \"type\": \"string\", \"enum\": [\"eligible\", \"partially_eligible\", \"not_eligible\"] },\n    \"justification\": { \"type\": \"string\", \"description\": \"2-3 sentences citing resume evidence\" },\n    \"matched_qualifications\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"gaps\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n  },\n  \"required\": [\"relevance_score\", \"eligibility\", \"justification\", \"matched_qualifications\", \"gaps\"]\n}"
+      },
+      "id": "46c4cc43-01c5-4977-a8c2-740ed9f3020f",
+      "name": "Evaluation JSON Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2800,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "job_id",
+              "value": "={{ $('Loop Over Jobs').item.json.job_id }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "dedupe_key",
+              "value": "={{ $('Loop Over Jobs').item.json.dedupe_key }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "source",
+              "value": "={{ $('Loop Over Jobs').item.json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "company",
+              "value": "={{ $('Loop Over Jobs').item.json.company }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "title",
+              "value": "={{ $('Loop Over Jobs').item.json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "a6",
+              "name": "location",
+              "value": "={{ $('Loop Over Jobs').item.json.location }}",
+              "type": "string"
+            },
+            {
+              "id": "a7",
+              "name": "categories",
+              "value": "={{ $('Loop Over Jobs').item.json.categories }}",
+              "type": "string"
+            },
+            {
+              "id": "a8",
+              "name": "apply_url",
+              "value": "={{ $('Loop Over Jobs').item.json.apply_url }}",
+              "type": "string"
+            },
+            {
+              "id": "a9",
+              "name": "posted_at",
+              "value": "={{ $('Loop Over Jobs').item.json.posted_at }}",
+              "type": "string"
+            },
+            {
+              "id": "a10",
+              "name": "keyword_matches",
+              "value": "={{ $('Loop Over Jobs').item.json.keyword_matches }}",
+              "type": "string"
+            },
+            {
+              "id": "a11",
+              "name": "description_snippet",
+              "value": "={{ ($('Loop Over Jobs').item.json.description || '').slice(0, 500) }}",
+              "type": "string"
+            },
+            {
+              "id": "a12",
+              "name": "relevance_score",
+              "value": "={{ $json.output.relevance_score }}",
+              "type": "number"
+            },
+            {
+              "id": "a13",
+              "name": "eligibility",
+              "value": "={{ $json.output.eligibility }}",
+              "type": "string"
+            },
+            {
+              "id": "a14",
+              "name": "justification",
+              "value": "={{ $json.output.justification }}",
+              "type": "string"
+            },
+            {
+              "id": "a15",
+              "name": "matched_qualifications",
+              "value": "={{ ($json.output.matched_qualifications || []).join(\"; \") }}",
+              "type": "string"
+            },
+            {
+              "id": "a16",
+              "name": "gaps",
+              "value": "={{ ($json.output.gaps || []).join(\"; \") }}",
+              "type": "string"
+            },
+            {
+              "id": "a17",
+              "name": "evaluated_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e1592b9d-a421-4bdf-9314-e7a50f3cc81e",
+      "name": "Attach Evaluation to Job",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2896,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $json.relevance_score }}",
+                    "rightValue": "={{ $('Search Preferences').first().json.min_apply_score }}",
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    }
+                  },
+                  {
+                    "id": "r2",
+                    "leftValue": "={{ $json.eligibility }}",
+                    "rightValue": "eligible",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Strong fit"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "r3",
+                    "leftValue": "={{ $json.relevance_score }}",
+                    "rightValue": "={{ $('Search Preferences').first().json.min_review_score }}",
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    }
+                  },
+                  {
+                    "id": "r4",
+                    "leftValue": "={{ $json.eligibility }}",
+                    "rightValue": "not_eligible",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Possible fit"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Low fit"
+        }
+      },
+      "id": "2d200316-3680-4d5e-8306-9af47b76969c",
+      "name": "Route by Fit Score",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        3120,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m1",
+              "name": "status",
+              "value": "Ready to Apply",
+              "type": "string"
+            },
+            {
+              "id": "m2",
+              "name": "next_action",
+              "value": "Prepare application answers and find hiring manager",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "2bf9b756-4933-4274-85e4-68b13a9ebfac",
+      "name": "Mark: Ready to Apply",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3360,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Opportunities"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "job_id"
+          ],
+          "schema": [
+            {
+              "id": "job_id",
+              "displayName": "job_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dedupe_key",
+              "displayName": "dedupe_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "categories",
+              "displayName": "categories",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "apply_url",
+              "displayName": "apply_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "keyword_matches",
+              "displayName": "keyword_matches",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description_snippet",
+              "displayName": "description_snippet",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "relevance_score",
+              "displayName": "relevance_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "eligibility",
+              "displayName": "eligibility",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "justification",
+              "displayName": "justification",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "matched_qualifications",
+              "displayName": "matched_qualifications",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gaps",
+              "displayName": "gaps",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "evaluated_at",
+              "displayName": "evaluated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "next_action",
+              "displayName": "next_action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "2806514e-d987-4f76-a97e-fcfbd4a1ee50",
+      "name": "Upsert Opportunity in Tracker",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3600,
+        208
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "amount": 4
+      },
+      "id": "8f55d599-8b8b-4499-99ab-6024c6df4e3e",
+      "name": "Pause (Gemini Rate Limit)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3824,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "0a63e9ff-41f4-4696-8f51-0402bdde2023",
+      "name": "Loop Over Jobs",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2400,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "n1",
+              "name": "status",
+              "value": "Needs Review",
+              "type": "string"
+            },
+            {
+              "id": "n2",
+              "name": "next_action",
+              "value": "Review fit manually and approve or skip",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c8d81f00-c2c2-4dc6-9cff-fecbf98517a6",
+      "name": "Mark: Needs Review",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "k1",
+              "name": "status",
+              "value": "Skipped - Low Fit",
+              "type": "string"
+            },
+            {
+              "id": "k2",
+              "name": "next_action",
+              "value": "None",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "d926451b-b1b8-4aad-9769-4f36b299a864",
+      "name": "Mark: Skipped (Low Fit)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3360,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Error Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now.toISO() }}",
+            "workflow": "={{ $workflow.name }}",
+            "stage": "AI evaluation",
+            "job_id": "={{ $('Loop Over Jobs').item.json.job_id }}",
+            "company": "={{ $('Loop Over Jobs').item.json.company }}",
+            "title": "={{ $('Loop Over Jobs').item.json.title }}",
+            "error": "={{ JSON.stringify($json).slice(0, 1000) }}"
+          },
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "job_id",
+              "displayName": "job_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "error",
+              "displayName": "error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2685c331-3e2d-4bd8-89e8-6096996afecb",
+      "name": "Log Evaluation Failure",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2896,
+        416
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily 8 AM Discovery Run": {
+      "main": [
+        [
+          {
+            "node": "Search Preferences",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Preferences": {
+      "main": [
+        [
+          {
+            "node": "Fetch Internships (JSearch API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Internships (JSearch API)": {
+      "main": [
+        [
+          {
+            "node": "Normalize JSearch Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize JSearch Response": {
+      "main": [
+        [
+          {
+            "node": "Split Listings Into Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Listings Into Items": {
+      "main": [
+        [
+          {
+            "node": "Standardize Job Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Standardize Job Fields": {
+      "main": [
+        [
+          {
+            "node": "Clean Text & Keyword Relevance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Text & Keyword Relevance": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicate Listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicate Listings": {
+      "main": [
+        [
+          {
+            "node": "Keep Relevant Internships",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Relevant Internships": {
+      "main": [
+        [
+          {
+            "node": "Load Already-Tracked Jobs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Keep Only New Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Already-Tracked Jobs": {
+      "main": [
+        [
+          {
+            "node": "Keep Only New Jobs",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Manual Test Run": {
+      "main": [
+        [
+          {
+            "node": "Search Preferences",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Only New Jobs": {
+      "main": [
+        [
+          {
+            "node": "Cap Jobs Per Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cap Jobs Per Run": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Summary": {
+      "main": [
+        [
+          {
+            "node": "Read Tracker for Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Tracker for Report": {
+      "main": [
+        [
+          {
+            "node": "Rank & Build Daily Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank & Build Daily Report": {
+      "main": [
+        [
+          {
+            "node": "Email Daily Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Evaluate Fit (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Attach Evaluation to Job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Evaluation Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Evaluate Fit (Gemini)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluation JSON Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Evaluate Fit (Gemini)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Evaluation to Job": {
+      "main": [
+        [
+          {
+            "node": "Route by Fit Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Fit Score": {
+      "main": [
+        [
+          {
+            "node": "Mark: Ready to Apply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark: Needs Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark: Skipped (Low Fit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark: Ready to Apply": {
+      "main": [
+        [
+          {
+            "node": "Upsert Opportunity in Tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Opportunity in Tracker": {
+      "main": [
+        [
+          {
+            "node": "Pause (Gemini Rate Limit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause (Gemini Rate Limit)": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Jobs": {
+      "main": [
+        [
+          {
+            "node": "Run Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Evaluate Fit (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark: Needs Review": {
+      "main": [
+        [
+          {
+            "node": "Upsert Opportunity in Tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark: Skipped (Low Fit)": {
+      "main": [
+        [
+          {
+            "node": "Upsert Opportunity in Tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Evaluation Failure": {
+      "main": [
+        [
+          {
+            "node": "Pause (Gemini Rate Limit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [
+    {
+      "id": "4cbc52db-579b-473e-8925-d39a620cdd1a",
+      "name": "Find new internships",
+      "nodeIds": [
+        "87d12bb6-56a2-4317-b309-0c7788e3d0e0",
+        "5b1f0c2e-7d4a-4e8b-9a61-3c2d8e9f1a07",
+        "8cb87bdc-70eb-4607-9bde-586cc49a7420",
+        "6b37c2bb-5baf-4130-98e5-79f18c7c247e",
+        "836ab9d3-35e0-4e04-8809-f9772e050516",
+        "56563ed5-f827-4797-8233-bb2046d5276e",
+        "4a517001-e08a-4fc8-8097-4c2b27aced75",
+        "ead93810-4bea-4a10-b3ca-d61cef4a1bb7",
+        "823dc61a-1251-4ece-8743-19f4c271cc4e",
+        "d270595c-0aee-4da9-91da-e1bdf88c6451"
+      ],
+      "description": "Pulls listings, cleans them, removes duplicates and irrelevant roles, drops jobs already tracked, caps the run size"
+    },
+    {
+      "id": "a1a0a6f6-681d-4bd1-86fe-c874abc05cd8",
+      "name": "Score and track each job",
+      "nodeIds": [
+        "1c861c37-e117-4a3d-a606-8a9779954aff",
+        "04539d1c-440b-40c4-a992-64548c53b116",
+        "46c4cc43-01c5-4977-a8c2-740ed9f3020f",
+        "e1592b9d-a421-4bdf-9314-e7a50f3cc81e",
+        "2d200316-3680-4d5e-8306-9af47b76969c",
+        "2bf9b756-4933-4274-85e4-68b13a9ebfac",
+        "c8d81f00-c2c2-4dc6-9cff-fecbf98517a6",
+        "d926451b-b1b8-4aad-9769-4f36b299a864",
+        "2806514e-d987-4f76-a97e-fcfbd4a1ee50",
+        "2685c331-3e2d-4bd8-89e8-6096996afecb",
+        "8f55d599-8b8b-4499-99ab-6024c6df4e3e"
+      ],
+      "description": "Rates fit against your resume, sets status (apply, review, skip), saves to the tracker; failures go to the error log"
+    },
+    {
+      "id": "c1dd72d2-91ee-423c-8f89-cfa6a5cda63d",
+      "name": "Email daily report",
+      "nodeIds": [
+        "f34eb4cf-e1c3-4cb4-b326-29d4be02e7d4",
+        "84034ff7-d148-434a-b8d4-99e43da88a9f",
+        "cbef32ee-f0ea-4c61-9772-82c62f7660a8",
+        "1971fd80-6cc9-4266-95b1-a146620d9972"
+      ],
+      "description": "After all jobs are scored, ranks today's qualified internships and emails the top ones with reasons and apply links"
+    }
+  ],
+  "tags": []
+}
